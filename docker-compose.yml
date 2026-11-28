@@ -1,0 +1,37 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      VAANI_SECRET_KEY: ${VAANI_SECRET_KEY:-dev-secret-key-change-me}
+      VAANI_DEBUG: ${VAANI_DEBUG:-false}
+      VAANI_ALLOWED_HOSTS: ${VAANI_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      VAANI_DB_PATH: /data/db.sqlite3
+      VAANI_SEED_DEMO: ${VAANI_SEED_DEMO:-true}
+    volumes:
+      - vaani_data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/villages/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:${VAANI_PORT:-8080}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  vaani_data:

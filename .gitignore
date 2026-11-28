@@ -1,0 +1,27 @@
+# Python
+backend/.venv/
+**/__pycache__/
+*.pyc
+*.pyo
+backend/db.sqlite3
+backend/*.sqlite3
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# Secrets / environment (never commit these)
+.env
+.env.*
+!.env.example
+
+# Runtime artifacts
+*.log
+*.pdf
+*.tmp
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

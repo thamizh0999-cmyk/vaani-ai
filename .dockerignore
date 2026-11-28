@@ -1,0 +1,20 @@
+# Python
+**/__pycache__/
+**/*.pyc
+**/.venv/
+**/db.sqlite3
+
+# Node
+**/node_modules/
+**/dist/
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# Misc
+**/*.log
+**/*.pdf
+.git/
+.DS_Store

@@ -1,3 +1,5 @@
+from accounts.models import UserProfile
+from django.contrib.auth import get_user_model
 from datetime import timedelta
 
 from django.test import TestCase
@@ -18,7 +20,16 @@ class ReportSummaryTests(TestCase):
         self.w2 = ASHAWorker.objects.create(
             name="Worker Two", worker_id="W2", assigned_village=self.v2
         )
+        self.user = get_user_model().objects.create_user(
+            username="test-admin",
+            password="test-password",
+        )
+        UserProfile.objects.create(
+            user=self.user,
+            role=UserProfile.Role.ADMIN,
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
         self._entry(self.w1, self.v1, 0, households_visited=10, pregnant_women=2, referrals=1)
         self._entry(self.w1, self.v1, 1, households_visited=20, pregnant_women=3)
@@ -127,7 +138,16 @@ class ReportDownloadTests(TestCase):
             households_visited=10,
             pregnant_women=2,
         )
+        self.user = get_user_model().objects.create_user(
+            username="test-admin",
+            password="test-password",
+        )
+        UserProfile.objects.create(
+            user=self.user,
+            role=UserProfile.Role.ADMIN,
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
     def test_download_returns_pdf(self):
         resp = self.client.get("/api/reports/download/?period=weekly")

@@ -118,10 +118,10 @@ def build_summary(entries_qs, start, end):
     }
 
 
-def build_followup_stats(village=None, worker=None, start=None, end=None):
+def build_followup_stats(village=None, worker=None, start=None, end=None, queryset=None):
     """Follow-up statistics for the report period (current pending/overdue state
     plus completions within the period)."""
-    qs = FollowUp.objects.all()
+    qs = queryset if queryset is not None else FollowUp.objects.all()
     if village is not None:
         qs = qs.filter(village=village)
     if worker is not None:

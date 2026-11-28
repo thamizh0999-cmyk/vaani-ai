@@ -37,6 +37,19 @@ ALLOWED_HOSTS = [
     if h.strip()
 ]
 
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "VAANI_CSRF_TRUSTED_ORIGINS",
+        "http://127.0.0.1:9090,http://localhost:9090"
+    ).split(",")
+    if origin.strip()
+]
+
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_COOKIE_SECURE = os.environ.get("VAANI_SECURE_COOKIES", "false").lower() in ("1", "true", "yes")
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE
+
 
 # Application definition
 
@@ -54,6 +67,7 @@ INSTALLED_APPS = [
     'surveys',
     'reports',
     'households',
+'accounts.apps.AccountsConfig',
 ]
 
 MIDDLEWARE = [
@@ -141,6 +155,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Django REST Framework
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'accounts.permissions.HasActiveVAANIProfile',
+    ],
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
         'rest_framework.renderers.BrowsableAPIRenderer',

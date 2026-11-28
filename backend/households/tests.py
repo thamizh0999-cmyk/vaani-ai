@@ -1,3 +1,5 @@
+from accounts.models import UserProfile
+from django.contrib.auth import get_user_model
 from datetime import timedelta
 
 from django.test import TestCase
@@ -11,11 +13,20 @@ from .models import FollowUp, Household
 
 class HouseholdTests(TestCase):
     def setUp(self):
-        self.village = Village.objects.create(name="V1", district="D1")
+        self.village = Village.objects.create(name="V1", district="D1", is_demo=False)
         self.worker = ASHAWorker.objects.create(
             name="Worker One", worker_id="W1", assigned_village=self.village
         )
+        self.user = get_user_model().objects.create_user(
+            username="test-admin",
+            password="test-password",
+        )
+        UserProfile.objects.create(
+            user=self.user,
+            role=UserProfile.Role.ADMIN,
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
     def test_create_household(self):
         resp = self.client.post(
@@ -72,12 +83,21 @@ class HouseholdTests(TestCase):
 class FollowUpTests(TestCase):
     def setUp(self):
         self.today = timezone.localdate()
-        self.village = Village.objects.create(name="V1", district="D1")
+        self.village = Village.objects.create(name="V1", district="D1", is_demo=False)
         self.worker = ASHAWorker.objects.create(
             name="Worker One", worker_id="W1", assigned_village=self.village
         )
-        self.household = Household.objects.create(reference_id="HH-125", village=self.village)
+        self.household = Household.objects.create(reference_id="HH-125", village=self.village, is_demo=False)
+        self.user = get_user_model().objects.create_user(
+            username="test-admin",
+            password="test-password",
+        )
+        UserProfile.objects.create(
+            user=self.user,
+            role=UserProfile.Role.ADMIN,
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
 
     def _create(self, **kwargs):
         data = {

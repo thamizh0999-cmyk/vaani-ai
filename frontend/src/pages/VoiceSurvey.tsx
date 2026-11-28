@@ -51,11 +51,14 @@ export function VoiceSurvey() {
 
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
   const transcriptRef = useRef('')
+  const shouldListenRef = useRef(false)
   const savingRef = useRef(false)
 
   useEffect(() => {
     return () => {
+      shouldListenRef.current = false
       recognitionRef.current?.abort()
+      recognitionRef.current = null
     }
   }, [])
 
@@ -67,62 +70,118 @@ export function VoiceSurvey() {
     setValues(trimmed ? extractFields(trimmed) : emptyValues())
   }
 
-  function startListening() {
+  function finishListening() {
+    setListening(false)
+    const text = transcriptRef.current.trim()
+    transcriptRef.current = ''
+    if (text) commit(text, 'voice')
+  }
+
+  function startRecognitionSession() {
+    if (!shouldListenRef.current) return
+
     const rec = createRecognition()
     if (!rec) {
+      shouldListenRef.current = false
       setSpeechError('Speech recognition is not supported in this browser.')
+      finishListening()
       return
     }
+
     recognitionRef.current = rec
-    setSpeechError(null)
-    setSaved(null)
+    let sessionFinal = ''
 
     rec.lang = lang
-    rec.continuous = false
+    rec.continuous = true
     rec.interimResults = true
 
     rec.onstart = () => setListening(true)
+
     rec.onresult = (event) => {
       let finalText = ''
       let interimText = ''
+
       for (let i = 0; i < event.results.length; i++) {
         const chunk = event.results[i][0].transcript
         if (event.results[i].isFinal) finalText += chunk
         else interimText += chunk
       }
-      const shown = (finalText || interimText).trim()
-      transcriptRef.current = shown
+
+      sessionFinal = finalText
+
+      const shown = [
+        transcriptRef.current,
+        sessionFinal,
+        interimText,
+      ].filter(Boolean).join(' ').trim()
+
       setTranscript(shown)
     }
+
     rec.onerror = (event) => {
-      setListening(false)
+      if (event.error === 'no-speech' || event.error === 'aborted') return
+
+      shouldListenRef.current = false
+
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setSpeechError('Microphone access denied. Allow microphone permission or use the sample below.')
-      } else if (event.error === 'no-speech') {
-        setSpeechError('No speech detected. Try again.')
       } else {
         setSpeechError(`Recognition error: ${event.error}`)
       }
     }
+
     rec.onend = () => {
-      setListening(false)
-      const text = transcriptRef.current.trim()
-      transcriptRef.current = ''
-      if (text) commit(text, 'voice')
+      if (recognitionRef.current === rec) {
+        recognitionRef.current = null
+      }
+
+      transcriptRef.current = [
+        transcriptRef.current,
+        sessionFinal,
+      ].filter(Boolean).join(' ').trim()
+
+      if (shouldListenRef.current) {
+        window.setTimeout(() => {
+          if (shouldListenRef.current) startRecognitionSession()
+        }, 250)
+      } else {
+        finishListening()
+      }
     }
+
     try {
       rec.start()
     } catch {
-      setListening(false)
+      shouldListenRef.current = false
+      setSpeechError('Could not start microphone. Please try again.')
+      finishListening()
     }
   }
 
+  function startListening() {
+    if (shouldListenRef.current) return
+
+    transcriptRef.current = ''
+    setTranscript('')
+    setSpeechError(null)
+    setSaved(null)
+
+    shouldListenRef.current = true
+    startRecognitionSession()
+  }
+
   function stopListening() {
-    recognitionRef.current?.stop()
+    shouldListenRef.current = false
+
+    if (recognitionRef.current) {
+      recognitionRef.current.stop()
+    } else {
+      finishListening()
+    }
   }
 
   function toggleMic() {
-    if (listening) stopListening()
+    if (shouldListenRef.current) stopListening()
     else startListening()
   }
 

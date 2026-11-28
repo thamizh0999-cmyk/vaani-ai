@@ -1,3 +1,5 @@
+from accounts.models import UserProfile
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
@@ -55,7 +57,16 @@ class SurveyEntryModelTests(TestCase):
 
 class SurveyAPITests(TestCase):
     def setUp(self):
+        self.user = get_user_model().objects.create_user(
+            username="test-admin",
+            password="test-password",
+        )
+        UserProfile.objects.create(
+            user=self.user,
+            role=UserProfile.Role.ADMIN,
+        )
         self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
         self.village = Village.objects.create(
             name="API Village", district="API District", state="Tamil Nadu"
         )

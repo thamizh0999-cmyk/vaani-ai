@@ -30,10 +30,33 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+function getCookie(name: string): string | null {
+  const prefix = `${name}=`
+  const cookie = document.cookie
+    .split('; ')
+    .find((item) => item.startsWith(prefix))
+
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null
+}
+
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const method = (options.method || 'GET').toUpperCase()
+  const headers = new Headers(options.headers)
+
+  if (!headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+
+  const csrfToken = getCookie('csrftoken')
+  if (csrfToken && !['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+    headers.set('X-CSRFToken', csrfToken)
+  }
+
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    method,
+    headers,
+    credentials: 'same-origin',
   })
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null
@@ -235,4 +258,54 @@ export async function completeFollowUp(payload: {
       body: JSON.stringify(payload),
     },
   )
+}
+
+// ---- Authentication ----
+
+export interface AuthUser {
+  id: number
+  username: string
+  first_name: string
+  last_name: string
+  role: 'admin' | 'medical_officer' | 'asha_worker' | 'demo_user'
+  role_display: string
+  worker: {
+    id: number
+    worker_id: string
+    name: string
+    village_id: number
+  } | null
+  assigned_villages: {
+    id: number
+    name: string
+  }[]
+}
+
+export interface AuthResponse {
+  authenticated: boolean
+  user: AuthUser
+}
+
+export async function initializeCsrf(): Promise<void> {
+  await request<{ csrfToken: string }>('/auth/csrf/')
+}
+
+export async function login(
+  username: string,
+  password: string,
+): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/login/', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  })
+}
+
+export async function getCurrentUser(): Promise<AuthResponse> {
+  return request<AuthResponse>('/auth/me/')
+}
+
+export async function logout(): Promise<{ authenticated: boolean; message: string }> {
+  return request('/auth/logout/', {
+    method: 'POST',
+  })
 }

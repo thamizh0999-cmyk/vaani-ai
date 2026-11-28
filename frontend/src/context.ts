@@ -1,9 +1,12 @@
 import { createContext, useContext } from 'react'
 import type { ASHAWorker, Village } from './types'
+import type { AuthUser } from './api'
 
 export type Tab = 'dashboard' | 'voice' | 'register' | 'households' | 'followups' | 'reports'
 
 export interface AppState {
+  authUser: AuthUser | null
+  setAuthUser: (user: AuthUser | null) => void
   tab: Tab
   workers: ASHAWorker[]
   villages: Village[]

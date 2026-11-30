@@ -1,7 +1,10 @@
+
 services:
   backend:
     build:
       context: ./backend
+    ports:
+      - "127.0.0.1:18000:8000"
     environment:
       VAANI_SECRET_KEY: ${VAANI_SECRET_KEY:-dev-secret-key-change-me}
       VAANI_DEBUG: ${VAANI_DEBUG:-false}
@@ -24,7 +27,7 @@ services:
     build:
       context: ./frontend
     ports:
-      - "127.0.0.1:${VAANI_PORT:-8080}:80"
+      - "${VAANI_PORT:-8080}:80"
     depends_on:
       - backend
     restart: unless-stopped
